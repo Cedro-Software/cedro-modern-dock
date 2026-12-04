@@ -1,5 +1,6 @@
 namespace CedroModernDock.Infrastructure.Windows.Persistence;
 
+using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -24,7 +25,8 @@ public sealed class JsonDockRepository : IDockRepository
 
     /// <summary>
     /// True when Load() had to create a fresh default config because none
-    /// existed (first run) or the existing file was corrupt/empty.
+    /// existed (first run) or the existing file was corrupt/empty. A corrupt
+    /// file is first copied to config.unreadable-{timestamp}.json.
     /// </summary>
     public bool WasDefaultCreated { get; private set; }
 
@@ -67,18 +69,47 @@ public sealed class JsonDockRepository : IDockRepository
                         $"[JsonDockRepository] config.json loaded from: {_configFilePath}");
                     return model;
                 }
+                System.Diagnostics.Debug.WriteLine(
+                    "config.json holds no dock configuration, creating default");
             }
             catch (Exception e)
             {
                 System.Diagnostics.Debug.WriteLine(
                     $"Error reading config.json, creating default: {e.Message}");
-                return CreateAndSaveDefault();
             }
+            // The default overwrites config.json. Keep the unreadable file (e.g. a
+            // typo from a hand edit, or a config written by a newer version) so
+            // the user's items can still be recovered from it.
+            BackUpUnreadableConfig();
+            return CreateAndSaveDefault();
         }
 
         System.Diagnostics.Debug.WriteLine(
             $"config.json not found or empty. Creating default at: {_configFilePath}");
         return CreateAndSaveDefault();
+    }
+
+    /// <summary>
+    /// Copies an unreadable config.json to config.unreadable-{timestamp}.json
+    /// in the same folder. Best effort: a failed copy does not block startup.
+    /// </summary>
+    private void BackUpUnreadableConfig()
+    {
+        try
+        {
+            string directory = Path.GetDirectoryName(_configFilePath) ?? "";
+            string timestamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+            string backupPath = Path.Combine(directory, $"config.unreadable-{timestamp}.json");
+            for (int n = 2; File.Exists(backupPath); n++)
+                backupPath = Path.Combine(directory, $"config.unreadable-{timestamp}-{n}.json");
+            File.Copy(_configFilePath, backupPath, overwrite: false);
+            System.Diagnostics.Debug.WriteLine($"Unreadable config.json kept as: {backupPath}");
+        }
+        catch (Exception e)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Could not keep a copy of the unreadable config.json: {e.Message}");
+        }
     }
 
     private DockModel CreateAndSaveDefault()

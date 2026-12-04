@@ -223,6 +223,55 @@ public class JsonDockRepositoryTest
         Assert.Equal(0.62, loadedModel.DockTransparency, precision: 2);
     }
 
+    [Theory]
+    // A hand edit that leaves a trailing comma.
+    [InlineData("""{ "items": [ { "@type": "programItem", "label": "Editor", "path": "C:\\tools\\Editor.exe" }, ] }""")]
+    // A config written by a newer version, with an item type this one does not know.
+    [InlineData("""{ "items": [ { "@type": "programItem", "label": "Editor", "path": "C:\\tools\\Editor.exe" }, { "@type": "futureItem" } ] }""")]
+    [InlineData("null")]
+    public void UnreadableConfigIsKeptBeforeTheDefaultReplacesIt(string json)
+    {
+        string configPath = Path.Combine(_tempDir, "config.json");
+        File.WriteAllText(configPath, json);
+        var repository = new JsonDockRepository(configPath);
+
+        DockModel loadedModel = repository.Load();
+
+        Assert.True(repository.WasDefaultCreated);
+        Assert.IsType<DockSettingsItemModel>(Assert.Single(loadedModel.Items));
+        string backup = Assert.Single(Directory.GetFiles(_tempDir, "config.unreadable-*.json"));
+        Assert.Equal(json, File.ReadAllText(backup));
+        Assert.NotEqual(json, File.ReadAllText(configPath));
+        CleanupTempDir();
+    }
+
+    [Fact]
+    public void EachUnreadableConfigGetsItsOwnBackup()
+    {
+        string configPath = Path.Combine(_tempDir, "config.json");
+        foreach (string json in new[] { "{ \"items\": [ , ] }", "{ \"iconsSize\": }" })
+        {
+            File.WriteAllText(configPath, json);
+            new JsonDockRepository(configPath).Load();
+        }
+
+        var backups = Directory.GetFiles(_tempDir, "config.unreadable-*.json").Select(File.ReadAllText);
+        Assert.Equal(new[] { "{ \"iconsSize\": }", "{ \"items\": [ , ] }" }, backups.Order());
+        CleanupTempDir();
+    }
+
+    [Fact]
+    public void MissingAndReadableConfigsLeaveNoBackup()
+    {
+        string configPath = Path.Combine(_tempDir, "config.json");
+
+        new JsonDockRepository(configPath).Load();
+        new JsonDockRepository(configPath).Load();
+
+        Assert.Empty(Directory.GetFiles(_tempDir, "config.unreadable-*.json"));
+        CleanupTempDir();
+    }
+
     private void CleanupTempDir()
     {
         try { Directory.Delete(_tempDir, true); } catch { /* best effort */ }
