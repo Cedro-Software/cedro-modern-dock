@@ -53,7 +53,10 @@ dock themes.
    single `DockModel`. The JSON shape is compatible with the original
    Java/Jackson format (camelCase keys, polymorphic `@type` item
    discrimination); unknown properties are ignored, and a missing or corrupt
-   file is replaced by a fresh default config.
+   file is replaced by a fresh default config. A corrupt file (invalid JSON,
+   or an item `@type` this version does not know) is first copied to
+   `config.unreadable-<timestamp>.json` in the same folder, so its items can
+   be recovered.
 2. The app is single-instance: a second launch shows a localized warning and
    exits.
 3. Dock items are one of five kinds: settings item, Windows module
