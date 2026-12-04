@@ -740,6 +740,14 @@
                             <Border Height="1" Background="{DynamicResource CedroCardBorder}"/>
                             <Grid ColumnDefinitions="*,Auto" Margin="18,14">
                                 <StackPanel Spacing="3">
+                                    <TextBlock Classes="cardTitle" Text="{Binding ShowSettingsItemText}"/>
+                                    <TextBlock Classes="helper" Text="{Binding ShowSettingsItemHelper}"/>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowSettingsItem}"/>
+                            </Grid>
+                            <Border Height="1" Background="{DynamicResource CedroCardBorder}"/>
+                            <Grid ColumnDefinitions="*,Auto" Margin="18,14">
+                                <StackPanel Spacing="3">
                                     <TextBlock Classes="cardTitle" Text="{Binding ArrangeVerticalText}"/>
                                     <TextBlock Classes="helper" Text="{Binding ArrangeVerticalHelper}"/>
                                 </StackPanel>

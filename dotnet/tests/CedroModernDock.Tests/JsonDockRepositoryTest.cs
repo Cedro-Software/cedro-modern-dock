@@ -172,6 +172,38 @@ public class JsonDockRepositoryTest
     }
 
     [Fact]
+    public void LoadsConfigWithoutShowSettingsItemWithTheSettingsIconShown()
+    {
+        // Configs saved before the option existed have no showSettingsItem key.
+        string configPath = Path.Combine(_tempDir, "config.json");
+        File.WriteAllText(configPath, """{ "items": [ { "@type": "settingsItem" } ] }""");
+        var repository = new JsonDockRepository(configPath);
+
+        DockModel loadedModel = repository.Load();
+
+        Assert.False(repository.WasDefaultCreated);
+        Assert.True(loadedModel.ShowSettingsItem);
+        CleanupTempDir();
+    }
+
+    [Fact]
+    public void SavesAndLoadsAHiddenSettingsItem()
+    {
+        string configPath = Path.Combine(_tempDir, "config.json");
+        var repository = new JsonDockRepository(configPath);
+        var model = new DockModel { ShowSettingsItem = false };
+        model.LoadDefaultItems();
+
+        repository.Save(model);
+        DockModel loadedModel = repository.Load();
+
+        Assert.False(loadedModel.ShowSettingsItem);
+        Assert.IsType<DockSettingsItemModel>(Assert.Single(loadedModel.Items));
+        Assert.Contains("\"showSettingsItem\": false", File.ReadAllText(configPath));
+        CleanupTempDir();
+    }
+
+    [Fact]
     public void FirstRunFlagsDefaultCreationOnlyOnce()
     {
         string configPath = Path.Combine(_tempDir, "config.json");

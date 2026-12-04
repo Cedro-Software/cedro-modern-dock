@@ -101,6 +101,13 @@ public class DockModel
     [JsonPropertyName("iconsLocked")]
     public bool IconsLocked { get; set; } = true;
 
+    /// <summary>
+    /// When false, the settings item stays in <see cref="Items"/> (it cannot be
+    /// removed) but is not shown on the dock.
+    /// </summary>
+    [JsonPropertyName("showSettingsItem")]
+    public bool ShowSettingsItem { get; set; } = true;
+
     /// <summary>Id of the active theme (built-in or installed in the themes folder).</summary>
     [JsonPropertyName("themeId")]
     public string ThemeId { get; set; } = "cedro";
