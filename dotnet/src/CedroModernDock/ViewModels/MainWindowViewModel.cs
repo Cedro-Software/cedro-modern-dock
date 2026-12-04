@@ -231,10 +231,11 @@ public partial class MainWindowViewModel : ViewModelBase
             ? ParseRgbColor(appearance.GetTintColorRGB())
             : null;
         Items.Clear();
-        var dock = _appServices.DockService.GetDock();
         var loc = _appServices.LocalizationService;
 
-        foreach (var item in dock.Items)
+        // Only visible items are listed (the settings item can be hidden), so
+        // positions on the dock are not indexes into the dock's item list.
+        foreach (var item in _appServices.DockService.GetVisibleItems())
         {
             var vm = CreateItemViewModel(item, loc);
             if (vm != null)
@@ -284,20 +285,22 @@ public partial class MainWindowViewModel : ViewModelBase
     /// <summary>Inserts a separator after <paramref name="after"/>.</summary>
     public void AddSeparator(DockItemViewModel after)
     {
+        if (_appServices == null) return;
         int index = IndexOfModel(after);
-        AddSeparatorAt(index >= 0 ? index + 1 : int.MaxValue);
+        _appServices.DockService.InsertItem(index >= 0 ? index + 1 : int.MaxValue, new DockSeparatorItemModel());
+        UpdateDockUI();
     }
 
-    /// <summary>Inserts a separator at <paramref name="index"/> (clamped; MaxValue = end).</summary>
+    /// <summary>Inserts a separator at dock position <paramref name="index"/> (clamped; MaxValue = end).</summary>
     public void AddSeparatorAt(int index)
     {
         if (_appServices == null) return;
-        _appServices.DockService.InsertItem(index, new DockSeparatorItemModel());
+        _appServices.DockService.InsertVisibleItem(index, new DockSeparatorItemModel());
         UpdateDockUI();
     }
 
     /// <summary>
-    /// Adds files dropped on the dock at <paramref name="index"/>: folders become
+    /// Adds files dropped on the dock at dock position <paramref name="index"/>: folders become
     /// folder items, .exe files and shortcuts to .exe files become program items.
     /// Returns the number of items added.
     /// </summary>
@@ -333,7 +336,7 @@ public partial class MainWindowViewModel : ViewModelBase
                 }
             }
             if (item == null) continue;
-            _appServices.DockService.InsertItem(index == int.MaxValue ? index : index + added, item);
+            _appServices.DockService.InsertVisibleItem(index == int.MaxValue ? index : index + added, item);
             added++;
         }
         if (added > 0) UpdateDockUI();
@@ -396,8 +399,7 @@ public partial class MainWindowViewModel : ViewModelBase
     public void CommitMove(int fromIndex, int toIndex)
     {
         if (_appServices == null || fromIndex == toIndex) return;
-        // DockModel.MoveItem takes a gap index (0..Count), not a final position.
-        _appServices.DockService.MoveItem(fromIndex, toIndex > fromIndex ? toIndex + 1 : toIndex);
+        _appServices.DockService.MoveVisibleItem(fromIndex, toIndex);
     }
 
     public void OpenSettings() => OpenSettingsAction?.Invoke();

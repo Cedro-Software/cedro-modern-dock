@@ -243,6 +243,8 @@ public partial class SettingsViewModel : ViewModelBase
     public string LockIconsHelper => L("settings.general.lockIcons.helper", "When unlocked, drag icons directly on the dock to reorder them.");
     public string StartWithWindowsHelper => L("settings.general.startWithWindows.helper", "Launch the dock when you sign in to Windows.");
     public string ShowUnpinnedHelper => L("settings.general.showUnpinned.helper", "Running apps that are not pinned appear after a separator, like the taskbar.");
+    public string ShowSettingsItemText => L("settings.general.showSettingsItem", "Show the Settings icon on the dock");
+    public string ShowSettingsItemHelper => L("settings.general.showSettingsItem.helper", "When hidden, open Settings by right-clicking the dock or from the tray icon.");
     public string ArrangeVerticalHelper => L("settings.general.arrangeVertical.helper", "Stack the icons vertically, for a dock on the left or right edge.");
     public string AboutTitle => L("settings.general.about", "About");
     public string LanguageHelper => L("settings.general.language.helper", "Language of the dock and of this window.");
@@ -260,6 +262,14 @@ public partial class SettingsViewModel : ViewModelBase
     {
         get => _showUnpinnedRunningApps;
         set => SetProperty(ref _showUnpinnedRunningApps, value);
+    }
+
+    private bool _showSettingsItem = true;
+    /// <summary>When off, the settings item is hidden from the dock (it stays in the items list).</summary>
+    public bool ShowSettingsItem
+    {
+        get => _showSettingsItem;
+        set => SetProperty(ref _showSettingsItem, value);
     }
 
     private bool _isVerticalDock;
@@ -329,6 +339,7 @@ public partial class SettingsViewModel : ViewModelBase
         SelectedLanguage = _appServices.LocalizationService.GetCurrentLanguage();
         IsAutoStartEnabled = Infrastructure.Windows.Adapters.AutoStartHelper.IsAutoStartEnabled();
         ShowUnpinnedRunningApps = app.GetShowUnpinnedRunningApps();
+        ShowSettingsItem = _appServices.DockService.GetShowSettingsItem();
         IsVerticalDock = app.GetVerticalDock();
         IsDiscreetMode = app.GetDiscreetMode();
         DiscreetModeDelay = app.GetDiscreetModeDelay();
@@ -359,6 +370,7 @@ public partial class SettingsViewModel : ViewModelBase
             case nameof(SelectedLanguage): OnLanguageChanged(SelectedLanguage); break;
             case nameof(IsAutoStartEnabled): OnAutoStartChanged(); break;
             case nameof(ShowUnpinnedRunningApps): OnShowUnpinnedRunningAppsChanged(); break;
+            case nameof(ShowSettingsItem): _appServices.DockService.SetShowSettingsItem(ShowSettingsItem); _dockRefreshAction(); break;
             case nameof(IsVerticalDock): OnVerticalDockChanged(); break;
             case nameof(IsDiscreetMode): _appServices.AppearanceService.SetDiscreetMode(IsDiscreetMode); _dockRefreshAction(); break;
             case nameof(DiscreetModeDelay): _appServices.AppearanceService.SetDiscreetModeDelay(DiscreetModeDelay); _dockRefreshAction(); break;

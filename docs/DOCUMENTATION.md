@@ -60,6 +60,11 @@ dock themes.
    (Start Menu, My Computer, Recycle Bin, Control Panel, Windows Settings),
    program (.exe), folder, or separator. A newly created config contains the settings
    item, which cannot be removed; other items can be reordered and removed.
+   The "Show the Settings icon on the dock" option in General
+   (`showSettingsItem`, on by default) hides the settings item from the dock
+   only: it stays in `config.json`, in its position, and in the Settings
+   dock-items list, and Settings remains available from the dock background
+   menu and the tray icon.
    In the Settings dock-items list, items can be dragged to reorder them (a
    drag handle icon on each row indicates this); dropping into a gap moves the
    item there and persists immediately. Context menus on the dock support
@@ -229,11 +234,12 @@ dock themes.
   with defaults), dock appearance settings (padding clamping), window
   querying, program launching, shortcut arguments and working directories,
   theme parsing, package installation, folder identity, gallery fallbacks,
-  and Settings selection synchronization during dock-item editing and
-  reordering (`DockService.MoveItem`). The legacy Java-format compatibility test reads
-  `config_compat_test.json` from the test working directory; that file is not
-  in the repository, so the test returns early and passes unless it is
-  supplied.
+  Settings selection synchronization during dock-item editing and
+  reordering (`DockService.MoveItem`), and the mapping of dock positions to
+  item indexes while the settings item is hidden. The legacy Java-format
+  compatibility test reads `config_compat_test.json` from the test working
+  directory; that file is not in the repository, so the test returns early
+  and passes unless it is supplied.
 - **CedroModernDock.InteractionTests** — headless UI tests in a separate
   process, using Avalonia and Skia to exercise fast pointer sweeps, press
   feedback, fixed hit areas, menu contents, submenu hit testing, and dismissal
@@ -365,6 +371,11 @@ dock themes.
   `UpdateDockUI`, `IconTinter.ActiveColor` is assigned before the item loop;
   otherwise every pinned icon lags one selection behind. Persistent
   `RunningAppViewModel` instances re-tint from their stored `OriginalIcon`.
+- **Dock positions are not item indexes**: `MainWindowViewModel.Items` holds
+  `DockService.GetVisibleItems()`, which skips a hidden settings item. Code
+  that only knows a position on the dock (drag reorder, "Add a separator
+  here", dropped files) goes through `DockService.InsertVisibleItem` and
+  `MoveVisibleItem`; code holding an item uses its index in `GetItems()`.
 - **Win+D cannot be defeated by subclassing alone**: the reliable mechanism is
   parenting the dock to the desktop window (Progman, or the WorkerW hosting
   `SHELLDLL_DefView`); the `SC_MINIMIZE`/`SIZE_MINIMIZED` subclass remains as
